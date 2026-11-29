@@ -21,19 +21,21 @@ export class AnalyticsService implements OnModuleInit {
         const timeoutMs = Number(process.env.N8N_TIMEOUT_MS ?? 180000);
         const cutoff = new Date(Date.now() - timeoutMs);
         try {
-            const res = await this.prisma.analysisJob.updateMany({
-                where: {
-                    status: 'pending',
-                    createdAt: { lt: cutoff },
-                },
-                data: {
-                    status: 'failed',
-                    error: 'انتهت مهلة التحليل بسبب إعادة تشغيل الخدمة',
-                    completedAt: new Date(),
-                },
-            });
-            if (res.count > 0) {
-                this.logger.log(`Marked ${res.count} stale pending analysis jobs as failed on startup`);
+            if (this.prisma.analysisJob?.updateMany) {
+                const res = await this.prisma.analysisJob.updateMany({
+                    where: {
+                        status: 'pending',
+                        createdAt: { lt: cutoff },
+                    },
+                    data: {
+                        status: 'failed',
+                        error: 'انتهت مهلة التحليل بسبب إعادة تشغيل الخدمة',
+                        completedAt: new Date(),
+                    },
+                });
+                if (res.count > 0) {
+                    this.logger.log(`Marked ${res.count} stale pending analysis jobs as failed on startup`);
+                }
             }
         } catch (e: unknown) {
             this.logger.error('Failed to clean up stale pending jobs on startup', e);

@@ -152,6 +152,7 @@ model AnalysisJob {
   type        String
   question    String?
   status      AnalysisJobStatus @default(pending)
+  state       JobState          @default(queued)
   result      Json?
   error       String?
   costUsd     Decimal?          @db.Decimal(10, 6)

@@ -2,8 +2,7 @@
 CREATE TYPE "AnalysisJobStatus" AS ENUM ('pending', 'completed', 'failed');
 
 -- AlterTable
-ALTER TABLE "AnalysisJob" DROP COLUMN "state",
-ADD COLUMN "question" TEXT,
+ALTER TABLE "AnalysisJob" ADD COLUMN "question" TEXT,
 ADD COLUMN "status" "AnalysisJobStatus" NOT NULL DEFAULT 'pending',
 ADD COLUMN "error" TEXT,
 ADD COLUMN "completedAt" TIMESTAMP(3);
