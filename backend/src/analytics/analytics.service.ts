@@ -186,9 +186,12 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
             });
         });
 
-        // Runs in the background; the frontend polls GET /analytics/jobs/:id.
-        void this.processJob({ id: job.id, userId, type: dto.type, question, mock }).catch((err: unknown) => {
+        // Runs in the background; the frontend polls GET /analytics/jobs/:id. An unexpected error
+        // (e.g. a database error) fails the job at once, so it never blocks the user with a 409
+        // until the sweep. failJob never throws and only touches a job that is still pending.
+        void this.processJob({ id: job.id, userId, type: dto.type, question, mock }).catch(async (err: unknown) => {
             this.logger.error(`Analysis job ${job.id} failed unexpectedly: ${errorName(err)}`);
+            await this.failJob(job.id, ANALYTICS_MESSAGES.upstreamFailed);
         });
 
         return { jobId: job.id };
