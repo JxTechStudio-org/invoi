@@ -4,7 +4,7 @@ This is the single source of truth for the analytics webhooks between the invoi 
 
 It replaces the older guide `n8n-webhook-real-user.html` and the callback design in §10 of the technical documentation (v1.3). The call is now **synchronous**: the backend posts one request and waits for the workflow's response. There is no callback route.
 
-Status: written 2026-12-02 for issue #152; the backend matches it since `fix/analytics-backend-followups`. Items marked **(Phase 2)** are agreed frontend changes not yet on `develop`.
+Status: written 2026-12-02 for issue #152; the backend matches it since `fix/analytics-backend-followups` and the frontend since `fix/analytics-frontend-followups`.
 
 ## 1. Who does what
 
@@ -182,7 +182,7 @@ Run all four with [`analytics-n8n/test-webhook.sh <type>`](analytics-n8n/test-we
 
 Checks run in the order 400, 409, 429, 403. Daily limit: `ANALYTICS_DAILY_LIMIT` (default 5) jobs per user per day, where the day starts at **00:00 Asia/Riyadh** (21:00 UTC). Only jobs with `status` `pending` or `completed` count (failed jobs don't use up the quota), and only jobs created in the current mode (`ANALYTICS_MOCK=true` counts mock jobs, live counts live jobs). The check, the 409 check and the job creation run in one transaction that locks the user row.
 
-Jobs never stay `pending`: on startup every `pending` job is marked failed, and a sweep every minute fails `pending` jobs older than `N8N_TIMEOUT_MS` + 30 s. **(Phase 2)** The frontend stops polling a job still `pending` 4 minutes after its `createdAt`.
+Jobs never stay `pending`: on startup every `pending` job is marked failed, and a sweep every minute fails `pending` jobs older than `N8N_TIMEOUT_MS` + 30 s. The frontend polls every 3 s and stops polling a job still `pending` 4 minutes after its `createdAt` (it shows a "try again" message and forgets the stored job id). It forgets the stored job id on a 404 too, but keeps it and keeps polling on network or server errors. Retry repeats the failed job's `type` and `question`, so it also works after a page refresh. After a 429, 403 or 400 it shows the server's `message` without a retry button.
 
 `ANALYTICS_MOCK=true` returns built-in sample results without calling n8n; local development uses it until the workflows are live.
 
