@@ -21,6 +21,7 @@ import { ListInvoicesQueryDto } from './dto/list-invoices-query.dto';
 import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { evaluateInvoiceReview, parseReviewReasons, USER_FLAGGED_REASON } from './invoice-review';
 import { invoicesToCsv } from './invoice-csv';
+import { paidAtChange } from './payment-date';
 
 const editableTextFields = [
   'vendorName', 'invoiceNumber', 'customerName', 'taxNumber', 'crNumber',
@@ -205,6 +206,7 @@ export class InvoicesService {
       const review = evaluateInvoiceReview({ ...invoice, ...changes, extractionConfidence }, invoice.user);
       return {
         ...changes,
+        ...paidAtChange(invoice.paymentStatus, changes.paymentStatus),
         ...review,
         editedFields: [...new Set([...invoice.editedFields, ...changed])],
         ...(extractionConfidence !== invoice.extractionConfidence
