@@ -486,6 +486,26 @@ describeDatabase('Analytics jobs (PostgreSQL)', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    it('fails the job at once on an unexpected error, so the next request is not refused', async () => {
+      const dbError = Object.assign(new Error('connection to invoice table lost'), { name: 'PrismaClientUnknownRequestError' });
+      const findMany = jest.spyOn(prisma.invoice, 'findMany').mockRejectedValueOnce(dbError);
+
+      const { jobId } = await service.createJob('owner', { type: 'ap_summary' });
+      const failed = await waitUntilSettled(jobId);
+      expect(findMany).toHaveBeenCalledTimes(1);
+      expect(failed).toMatchObject({ status: 'failed', error: ANALYTICS_MESSAGES.upstreamFailed, result: null });
+      expect(failed.completedAt).not.toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(logged.some(line => line.includes(`Analysis job ${jobId} failed unexpectedly: PrismaClientUnknownRequestError`)))
+        .toBe(true);
+      expect(logged.join(' ')).not.toContain('connection to invoice table lost');
+
+      fetchMock.mockResolvedValue(jsonResponse(result()));
+      const next = await service.createJob('owner', { type: 'ap_summary' });
+      expect(next.jobId).not.toBe(jobId);
+      expect(await waitUntilSettled(next.jobId)).toMatchObject({ status: 'completed' });
+    });
+
     it('never logs the secret, the webhook URL or invoice contents', async () => {
       fetchMock
         .mockResolvedValueOnce(jsonResponse(result()))
