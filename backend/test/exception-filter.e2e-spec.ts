@@ -1,5 +1,5 @@
 import {
-  ArgumentsHost, BadRequestException, ConflictException, InternalServerErrorException, Logger,
+  ArgumentsHost, BadRequestException, ConflictException, HttpException, HttpStatus, InternalServerErrorException, Logger,
 } from '@nestjs/common';
 import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
 
@@ -51,6 +51,30 @@ describe('Global exception filter', () => {
       code: 'EXTRACTION_DISABLED',
     });
     expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('passes the analytics daily limit and the running job id to the client', () => {
+    new AllExceptionsFilter().catch(
+      new HttpException({ message: 'limit reached', limit: 5 }, HttpStatus.TOO_MANY_REQUESTS), host,
+    );
+    expect(json).toHaveBeenLastCalledWith({
+      statusCode: 429, message: 'limit reached', error: 'HttpException', limit: 5,
+    });
+
+    new AllExceptionsFilter().catch(new ConflictException({ message: 'already running', jobId: 'job-1' }), host);
+    expect(json).toHaveBeenLastCalledWith({
+      statusCode: 409, message: 'already running', error: 'ConflictException', jobId: 'job-1',
+    });
+  });
+
+  it('drops other extra fields, wrong types and extras on server errors', () => {
+    new AllExceptionsFilter().catch(
+      new ConflictException({ message: 'x', jobId: 42, limit: '5', secret: 'value' }), host,
+    );
+    expect(json).toHaveBeenLastCalledWith({ statusCode: 409, message: 'x', error: 'ConflictException' });
+
+    new AllExceptionsFilter().catch(new InternalServerErrorException({ message: 'y', jobId: 'job-1', limit: 5 }), host);
+    expect(json).toHaveBeenLastCalledWith({ statusCode: 500, message: 'y', error: 'InternalServerErrorException' });
   });
 
   it('still logs a server error that carries a code', () => {

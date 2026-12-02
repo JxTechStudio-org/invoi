@@ -103,7 +103,8 @@ describeDatabase('Extraction schema migration (PostgreSQL)', () => {
     expect(job).toMatchObject({ state: 'queued', attempts: 0, lastError: null });
 
     const analysis = await prisma.analysisJob.create({ data: { userId: 'real-user', type: 'dpo_aging' } });
-    expect(analysis).toMatchObject({ state: 'queued', result: null, costUsd: null });
+    expect(analysis).toMatchObject({ status: 'pending', mock: false, result: null, costUsd: null });
+    expect(analysis).not.toHaveProperty('state');
 
     // Deleting an invoice keeps its extraction jobs (their cost counts toward the budget).
     await prisma.invoice.delete({ where: { id: 'real-paid' } });

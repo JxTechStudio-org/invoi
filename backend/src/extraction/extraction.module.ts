@@ -30,6 +30,7 @@ export function invoiceExtractorFor(
     ExtractionWorkerService,
     ExtractionAvailabilityService,
   ],
-  exports: [ExtractionAvailabilityService],
+  // AnalyticsService reuses the shared AI budget query and limit (H2).
+  exports: [ExtractionAvailabilityService, ExtractionJobsService, EXTRACTION_CONFIG],
 })
 export class ExtractionModule {}

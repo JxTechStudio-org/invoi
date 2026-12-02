@@ -74,6 +74,8 @@ describe('Invoices API (e2e)', () => {
       fileUrl: '/uploads/uploaded-invoice.pdf',
     });
     const prismaMock = {
+      // AnalyticsService fails leftover pending jobs on startup.
+      analysisJob: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       user: { findUnique: findUser },
       invoice: {
         create: createInvoice,
