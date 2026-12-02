@@ -1,6 +1,6 @@
 import { apiClient } from '../../../services/api/client'
 
-// Must match ANALYTICS_TYPES in backend (analytics.dto.ts)
+// Must match ANALYTICS_TYPES in backend/src/analytics/dto/analytics.dto.ts and the contract (docs/analytics-n8n-contract.md §8)
 export const ANALYSIS_TYPES = [
     'ap_summary',
     'dpo_aging',

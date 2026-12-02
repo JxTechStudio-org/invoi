@@ -11,7 +11,7 @@ import { useAnalytics } from '../hooks/useAnalytics'
 const { Title, Text } = Typography
 
 export default function AnalyticsPage() {
-    const { run, retry, result, isPending, activeType, errorMessage } = useAnalytics()
+    const { run, retry, canRetry, result, isPending, activeType, errorMessage, connectionProblem } = useAnalytics()
 
     const hasKpis = !!result?.kpis?.length
     const hasChart = !!result?.chart?.items?.length
@@ -27,6 +27,9 @@ export default function AnalyticsPage() {
                 <Flex vertical align="center" justify="center" gap={16} style={{ padding: 60 }}>
                     <Spin size="large" />
                     <Text>جاري التحليل… قد يستغرق ذلك من 20 إلى 60 ثانية</Text>
+                    {connectionProblem && (
+                        <Text type="warning">تعذر الاتصال بالخادم، نحاول مرة ثانية…</Text>
+                    )}
                 </Flex>
             )
         }
@@ -40,7 +43,7 @@ export default function AnalyticsPage() {
                         showIcon
                         style={{ width: '100%', maxWidth: 500 }}
                     />
-                    <MainButton text="حاول مرة ثانية" type="primary" onClick={retry} />
+                    {canRetry && <MainButton text="حاول مرة ثانية" type="primary" onClick={retry} />}
                 </Flex>
             )
         }
