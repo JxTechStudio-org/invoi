@@ -1,0 +1,32 @@
+{
+  "jobId": "sample-job-0003",
+  "type": "ap_summary",
+  "invoices": [
+    {
+      "vendorName": "شركة الاتصالات المتحدة",
+      "invoiceNumber": "INV-2026-1001",
+      "invoiceDate": "2026-08-03T00:00:00.000Z",
+      "dueDate": "2026-09-02T00:00:00.000Z",
+      "totalAmount": 2300,
+      "taxAmount": 300,
+      "amountPaid": 2300,
+      "currency": "SAR",
+      "paymentStatus": "paid",
+      "paidAt": "2026-08-24T10:15:00.000Z",
+      "status": "completed"
+    },
+    {
+      "vendorName": "مؤسسة النور للقرطاسية",
+      "invoiceNumber": "INV-2026-1002",
+      "invoiceDate": "2026-08-05T00:00:00.000Z",
+      "dueDate": "2026-08-20T00:00:00.000Z",
+      "totalAmount": 862.5,
+      "taxAmount": 112.5,
+      "amountPaid": 862.5,
+      "currency": "SAR",
+      "paymentStatus": "paid",
+      "paidAt": "2026-08-14T11:15:00.000Z",
+      "status": "completed"
+    }
+  ]
+}
