@@ -69,7 +69,7 @@ Exactly these 11 fields are sent. `fileUrl`, IDs, tax numbers, CR numbers and ev
 | `amountPaid` | number \| null | Amount paid so far. `null` = unknown |
 | `currency` | string \| null | `SAR`, `USD`, `AED`, `EUR`, `GBP`, `KWD`, `QAR`, `BHD`, `OMR`, `EGP`, `JOD`, `CNY`, `INR`. Amounts are in this currency; **the backend does not convert**. Don't add amounts of different currencies together |
 | `paymentStatus` | string \| null | `paid`, `unpaid`, `partially_paid`, `overdue` |
-| `paidAt` | string \| null | ISO 8601 UTC. The real payment date: **use it for DPO and payment timing, never `updatedAt`** (which isn't sent). It can be `null` even when `paymentStatus` is `paid` (the date wasn't recorded). Leave those invoices out of DPO; don't guess a date |
+| `paidAt` | string \| null | ISO 8601 UTC. The date the invoice was marked `paid`: **use it for DPO and payment timing, never `updatedAt`** (which isn't sent). Set when `paymentStatus` changes to `paid`, cleared when it changes away from `paid` **(Phase 1)**. Invoices marked paid before that change have no date (there is no backfill), so `paidAt` can be `null` even when `paymentStatus` is `paid`. **DPO uses only invoices with a `paidAt`**; leave the rest out and don't guess a date |
 | `status` | string | `needs_review` or `completed` (never `processing`) |
 
 Full examples: [`analytics-n8n/sample-request.json`](analytics-n8n/sample-request.json) (30 fake invoices covering every field and payment status), [`sample-request-empty.json`](analytics-n8n/sample-request-empty.json), [`sample-request-invalid.json`](analytics-n8n/sample-request-invalid.json) (no `userId`).
@@ -78,7 +78,18 @@ Full examples: [`analytics-n8n/sample-request.json`](analytics-n8n/sample-reques
 
 Every analytics workflow follows the same layout:
 
-1. **Webhook** node, set up as in §2. Its Pin Data is the content of `sample-request.json`: the body only, with no headers and no secret.
+1. **Webhook** node, set up as in §2. Its Pin Data wraps the content of `sample-request.json` the way n8n delivers a webhook call, with empty `headers` (no secret) and the sample as `body`:
+   ```json
+   [
+     {
+       "headers": {},
+       "params": {},
+       "query": {},
+       "body": { "jobId": "sample-job-0001", "userId": "sample-user-0001", "type": "ap_summary", "invoices": [ … ] }
+     }
+   ]
+   ```
+   Pasting the sample without this wrapper leaves `$json.body` undefined, so the IF check below sends every test run to the 400 branch.
 2. Right after it, an **IF** node checks the body. It continues when both are true:
    - `{{ $json.body.userId }}` is not empty
    - `{{ Array.isArray($json.body.invoices) }}` is `true`
@@ -91,7 +102,7 @@ Every analytics workflow follows the same layout:
    ```js
    const { invoices, type, question } = $('Webhook').first().json.body;
    ```
-   All calculation nodes (for example Calculate KPIs, Calculate DPO & Aging) work from `body.invoices`.
+   `'Webhook'` is the node's name: use the workflow's actual Webhook node name, for example `$('Receive DPO Request')`. All calculation nodes (for example Calculate KPIs, Calculate DPO & Aging) work from `body.invoices`.
 4. **Empty `invoices` is not an error.** Respond **200** with the normal shape: every KPI `0` and a `report` saying there are no invoices to analyse yet (for example «لا توجد فواتير لتحليلها بعد»). Don't call the AI model for an empty list.
 5. **No Postgres nodes, no `(temp)` nodes, no fixed test user.**
 6. The last node is a **Respond to Webhook** with response code **200** that returns **one JSON object** in the shape of §5 ("Respond With: JSON", not "All Incoming Items", which would return an array).
