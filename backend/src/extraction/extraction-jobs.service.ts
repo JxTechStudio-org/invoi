@@ -119,7 +119,9 @@ export class ExtractionJobsService {
         where: { id: invoice.id },
         data: {
           ...(fields as Prisma.InvoiceUpdateInput),
-          ...paidAtChange(invoice.paymentStatus, fields.paymentStatus as PaymentStatus | null | undefined),
+          ...paidAtChange(
+            invoice.paymentStatus, fields.paymentStatus as PaymentStatus | null | undefined, { setOnPaid: false },
+          ),
           extractionConfidence: confidence,
           extractionModel: result.model,
           extractionDurationMs: durationMs,
