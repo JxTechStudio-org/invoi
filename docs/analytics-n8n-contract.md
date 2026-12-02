@@ -4,7 +4,7 @@ This is the single source of truth for the analytics webhooks between the invoi 
 
 It replaces the older guide `n8n-webhook-real-user.html` and the callback design in §10 of the technical documentation (v1.3). The call is now **synchronous**: the backend posts one request and waits for the workflow's response. There is no callback route.
 
-Status: written 2026-12-02 for issue #152. Items marked **(Phase 1)** are agreed but not yet in the backend code on `develop`.
+Status: written 2026-12-02 for issue #152; the backend matches it since `fix/analytics-backend-followups`. Items marked **(Phase 2)** are agreed frontend changes not yet on `develop`.
 
 ## 1. Who does what
 
@@ -51,7 +51,7 @@ Browser ──JWT──▶ invoi backend ──POST + X-Invoi-Secret──▶ n8
 | `jobId` | string | The backend's `AnalysisJob.id`. Useful in n8n execution logs; workflows don't need to return it |
 | `userId` | string | The account owner. Always present when the backend calls. Use it only for the 400 check and for logs, never to look anything up |
 | `type` | string | One of the types in §8. Always equals the `<type>` in the URL |
-| `question` | string | **Only** for `custom_question`: non-empty, at most 500 characters. For every other type the field is absent **(Phase 1; today it may be sent for any type)** |
+| `question` | string | **Only** for `custom_question`: non-empty, at most 500 characters. For every other type the field is absent (the backend drops it) |
 | `invoices` | array | The user's invoices whose `status` is not `processing`, in no guaranteed order. **May be empty** (see §4) |
 
 ### Invoice object
@@ -69,7 +69,7 @@ Exactly these 11 fields are sent. `fileUrl`, IDs, tax numbers, CR numbers and ev
 | `amountPaid` | number \| null | Amount paid so far. `null` = unknown |
 | `currency` | string \| null | `SAR`, `USD`, `AED`, `EUR`, `GBP`, `KWD`, `QAR`, `BHD`, `OMR`, `EGP`, `JOD`, `CNY`, `INR`. Amounts are in this currency; **the backend does not convert**. Don't add amounts of different currencies together |
 | `paymentStatus` | string \| null | `paid`, `unpaid`, `partially_paid`, `overdue` |
-| `paidAt` | string \| null | ISO 8601 UTC. The date the invoice was marked `paid`: **use it for DPO and payment timing, never `updatedAt`** (which isn't sent). Set when `paymentStatus` changes to `paid`, cleared when it changes away from `paid` **(Phase 1)**. Invoices marked paid before that change have no date (there is no backfill), so `paidAt` can be `null` even when `paymentStatus` is `paid`. **DPO uses only invoices with a `paidAt`**; leave the rest out and don't guess a date |
+| `paidAt` | string \| null | ISO 8601 UTC. The date the invoice was marked `paid`: **use it for DPO and payment timing, never `updatedAt`** (which isn't sent). Set when `paymentStatus` changes to `paid`, cleared when it changes away from `paid`, by hand edits and by extraction alike. Invoices marked paid before that change have no date (there is no backfill), so `paidAt` can be `null` even when `paymentStatus` is `paid`. **DPO uses only invoices with a `paidAt`**; leave the rest out and don't guess a date |
 | `status` | string | `needs_review` or `completed` (never `processing`) |
 
 Full examples: [`analytics-n8n/sample-request.json`](analytics-n8n/sample-request.json) (30 fake invoices covering every field and payment status), [`sample-request-empty.json`](analytics-n8n/sample-request-empty.json), [`sample-request-invalid.json`](analytics-n8n/sample-request-invalid.json) (no `userId`).
@@ -138,7 +138,7 @@ Every analytics workflow follows the same layout:
 | `kpis` | array | one of the three | `{ label: string, value: number \| string, unit?: string }`. Known units are translated in the UI: `SAR`, `days`, `invoices`; any other unit is shown as is. If `label` already contains `(`, the unit isn't appended |
 | `chart` | object | one of the three | `{ kind: "bar", items: [{ label: string, value: number }] }` |
 | `report` | string | one of the three | Markdown, Arabic. Tables and lists are rendered |
-| `costUsd` | number | no | AI cost of this run in USD, `≥ 0`. Omit it if the workflow can't compute it **(Phase 1)**. The backend stores it on the job (it counts toward the shared monthly AI budget) and removes it from the stored result |
+| `costUsd` | number | no | AI cost of this run in USD, `≥ 0`. Omit it if the workflow can't compute it; the job then keeps a `null` cost. The backend stores it on the job (it counts toward the shared monthly AI budget) and removes it from the stored result |
 
 ### Backend validation (copied from `validateResponse` in `analytics.service.ts`)
 
@@ -154,7 +154,7 @@ The job fails with «تنسيق نتيجة التحليل غير صالح» unle
 5. If `kpis` is an array, every item is an object with a string `label` and a `value` key (any JSON value; the UI expects a number or string).
 6. If `chart.items` is an array, every item is an object with a string `label` and a `value` of JSON type number.
 
-`generatedAt` and `chart.kind` aren't checked by the backend, but the UI relies on them, so always send them. A `chart` without an `items` array is ignored, not rejected. A non-numeric or negative `costUsd` is ignored, never a reason to reject **(Phase 1)**.
+`generatedAt` and `chart.kind` aren't checked by the backend, but the UI relies on them, so always send them. A `chart` without an `items` array is ignored, not rejected. A non-numeric or negative `costUsd` is ignored, never a reason to reject. If the sweep (§7) already failed the job when a late response arrives, the result is dropped but its `costUsd` is still recorded.
 
 The job also fails if the response status isn't 2xx («فشل تنفيذ التحليل من الخادم»), the body isn't JSON («استجابة التحليل غير صالحة»), n8n can't be reached («تعذر الوصول لخدمة التحليل»), or the timeout passes («التحليل أخذ وقتاً أطول من المتوقع»).
 
@@ -175,14 +175,14 @@ Run all four with [`analytics-n8n/test-webhook.sh <type>`](analytics-n8n/test-we
 
 | Status | When | Body |
 |---|---|---|
-| 400 | Unknown `type`, unknown field, `question` over 500 characters, or `custom_question` without a non-empty `question` **(Phase 1)** | `{ message }` |
-| 403 | **(Phase 1)** Live mode and the month's shared AI spend (extraction + analytics, UTC month; `null` cost counts as 0) has reached `EXTRACTION_MONTHLY_BUDGET_USD` | `{ message: "تم الوصول إلى حد ميزانية الذكاء الاصطناعي لهذا الشهر، حاول مرة أخرى الشهر القادم", code: "ANALYTICS_BUDGET_REACHED" }` |
-| 409 | **(Phase 1)** The user already has a `pending` job | `{ message: "يوجد تحليل قيد التنفيذ حالياً، انتظر حتى ينتهي", jobId }`. `jobId` is that pending job; the frontend resumes polling it |
-| 429 | Daily limit reached **(Phase 1 changes below)** | `{ message, limit }` |
+| 400 | Unknown `type`, unknown field, `question` over 500 characters, or `custom_question` without a non-empty `question` | `{ message }`; for the missing question: «اكتب سؤالك قبل طلب التحليل» |
+| 403 | Live mode and the month's shared AI spend (extraction + analytics, UTC month; `null` cost counts as 0) has reached `EXTRACTION_MONTHLY_BUDGET_USD` | `{ message: "تم الوصول إلى حد ميزانية الذكاء الاصطناعي لهذا الشهر، حاول مرة أخرى الشهر القادم", code: "ANALYTICS_BUDGET_REACHED" }` |
+| 409 | The user already has a `pending` job | `{ message: "يوجد تحليل قيد التنفيذ حالياً، انتظر حتى ينتهي", jobId }`. `jobId` is that pending job; the frontend resumes polling it |
+| 429 | Daily limit reached | `{ message: "لقد وصلت إلى الحد اليومي المسموح به للتحليلات (5 تحليلات يومياً)", limit: 5 }`, with the configured limit |
 
-Daily limit **(Phase 1)**: `ANALYTICS_DAILY_LIMIT` (default 5) jobs per user per day, where the day starts at **00:00 Asia/Riyadh** (21:00 UTC). Only jobs with `status` `pending` or `completed` count (failed jobs don't use up the quota), and only jobs created in the current mode (`ANALYTICS_MOCK=true` counts mock jobs, live counts live jobs). The check, the 409 check and the job creation run in one transaction that locks the user row.
+Checks run in the order 400, 409, 429, 403. Daily limit: `ANALYTICS_DAILY_LIMIT` (default 5) jobs per user per day, where the day starts at **00:00 Asia/Riyadh** (21:00 UTC). Only jobs with `status` `pending` or `completed` count (failed jobs don't use up the quota), and only jobs created in the current mode (`ANALYTICS_MOCK=true` counts mock jobs, live counts live jobs). The check, the 409 check and the job creation run in one transaction that locks the user row.
 
-Jobs never stay `pending` **(Phase 1)**: on startup every `pending` job is marked failed, and a sweep every minute fails `pending` jobs older than `N8N_TIMEOUT_MS` + 30 s. The frontend stops polling a job still `pending` 4 minutes after its `createdAt`.
+Jobs never stay `pending`: on startup every `pending` job is marked failed, and a sweep every minute fails `pending` jobs older than `N8N_TIMEOUT_MS` + 30 s. **(Phase 2)** The frontend stops polling a job still `pending` 4 minutes after its `createdAt`.
 
 `ANALYTICS_MOCK=true` returns built-in sample results without calling n8n; local development uses it until the workflows are live.
 

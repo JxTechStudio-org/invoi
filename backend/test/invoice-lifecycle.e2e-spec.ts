@@ -74,6 +74,8 @@ describe('Invoice lifecycle API (e2e)', () => {
     extractionJob = { count: jest.fn().mockResolvedValue(0), updateMany: jest.fn().mockResolvedValue({ count: 0 }) };
     $queryRaw = jest.fn().mockResolvedValue([]);
     const prisma = {
+      // AnalyticsService fails leftover pending jobs on startup.
+      analysisJob: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
       invoice,
       extractionJob,
       $transaction: async (action: (tx: unknown) => Promise<unknown>) => {

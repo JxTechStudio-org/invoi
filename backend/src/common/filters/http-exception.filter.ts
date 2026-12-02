@@ -52,6 +52,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ? (errorResponse as ErrorResponseObject).code as string
         : undefined;
 
+    // Extra fields some refusals carry: the analytics daily limit (429) and the job already
+    // running (409). Only these known keys pass through, and only on client errors.
+    const details: { limit?: number; jobId?: string } = {};
+    if (status < 500 && typeof errorResponse === 'object' && errorResponse !== null) {
+      const { limit, jobId } = errorResponse as ErrorResponseObject;
+      if (typeof limit === 'number') details.limit = limit;
+      if (typeof jobId === 'string') details.jobId = jobId;
+    }
+
     // Client errors are expected; server errors are hidden from the client, so they must be logged.
     if (status >= 500) {
       this.logger.error(
@@ -65,6 +74,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message: message,
       error: error,
       ...(code && { code }),
+      ...details,
     });
   }
 }

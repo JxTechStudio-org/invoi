@@ -13,7 +13,10 @@ describe('Login rate limit behind the reverse proxy', () => {
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
-      .useValue({ user: { findUnique: jest.fn().mockResolvedValue(null) } })
+      .useValue({
+        user: { findUnique: jest.fn().mockResolvedValue(null) },
+        analysisJob: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      })
       .overrideProvider(STORAGE_SERVICE)
       .useValue({})
       .compile();

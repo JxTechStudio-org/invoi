@@ -152,7 +152,8 @@ model AnalysisJob {
   type        String
   question    String?
   status      AnalysisJobStatus @default(pending)
-  state       JobState          @default(queued)
+  // Created while ANALYTICS_MOCK=true; the daily limit counts only jobs of the current mode.
+  mock        Boolean           @default(false)
   result      Json?
   error       String?
   costUsd     Decimal?          @db.Decimal(10, 6)
@@ -161,6 +162,9 @@ model AnalysisJob {
   updatedAt   DateTime          @updatedAt
 
   @@index([userId, createdAt])
-  @@index([userId, type, status])
+  // GET /analytics/latest: newest completed job per type.
+  @@index([userId, type, status, createdAt])
+  // Monthly AI budget (ExtractionJobsService.monthSpendUsd) filters on createdAt alone.
+  @@index([createdAt])
 }
 
