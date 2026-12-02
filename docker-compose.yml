@@ -33,6 +33,13 @@ services:
       EXTRACTION_MONTHLY_BUDGET_USD: ${EXTRACTION_MONTHLY_BUDGET_USD:-2}
       EXTRACTION_MODEL: ${EXTRACTION_MODEL:-claude-sonnet-5-5}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Analytics (docs/analytics-n8n-contract.md). Mock until the n8n workflows are live;
+      # N8N_SHARED_SECRET comes from /run/secrets/invoi.env like ANTHROPIC_API_KEY.
+      ANALYTICS_MOCK: ${ANALYTICS_MOCK:-true}
+      ANALYTICS_DAILY_LIMIT: ${ANALYTICS_DAILY_LIMIT:-5}
+      N8N_WEBHOOK_BASE_URL: ${N8N_WEBHOOK_BASE_URL:-}
+      N8N_SHARED_SECRET: ${N8N_SHARED_SECRET:-}
+      N8N_TIMEOUT_MS: ${N8N_TIMEOUT_MS:-180000}
     ports:
       - "127.0.0.1:3016:3000"
     volumes:
