@@ -206,7 +206,7 @@ export class InvoicesService {
       const review = evaluateInvoiceReview({ ...invoice, ...changes, extractionConfidence }, invoice.user);
       return {
         ...changes,
-        ...paidAtChange(invoice.paymentStatus, changes.paymentStatus),
+        ...paidAtChange(invoice.paymentStatus, changes.paymentStatus, { setOnPaid: true }),
         ...review,
         editedFields: [...new Set([...invoice.editedFields, ...changed])],
         ...(extractionConfidence !== invoice.extractionConfidence

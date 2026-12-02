@@ -14,23 +14,34 @@ import { StorageService } from '../src/storage/storage.service';
 
 describe('paidAtChange', () => {
   const now = new Date('2026-12-02T09:00:00Z');
+  const byHand = { setOnPaid: true, now };
+  const byExtraction = { setOnPaid: false, now };
 
-  it('sets the date when the status becomes paid', () => {
-    expect(paidAtChange(null, 'paid', now)).toEqual({ paidAt: now });
-    expect(paidAtChange('unpaid', 'paid', now)).toEqual({ paidAt: now });
-    expect(paidAtChange('partially_paid', 'paid', now)).toEqual({ paidAt: now });
+  it('sets the date when a person marks the invoice paid', () => {
+    expect(paidAtChange(null, 'paid', byHand)).toEqual({ paidAt: now });
+    expect(paidAtChange('unpaid', 'paid', byHand)).toEqual({ paidAt: now });
+    expect(paidAtChange('partially_paid', 'paid', byHand)).toEqual({ paidAt: now });
   });
 
-  it('clears the date when the status stops being paid', () => {
-    expect(paidAtChange('paid', 'unpaid', now)).toEqual({ paidAt: null });
-    expect(paidAtChange('paid', null, now)).toEqual({ paidAt: null });
+  it('never sets a date when extraction reads the invoice as paid', () => {
+    expect(paidAtChange(null, 'paid', byExtraction)).toEqual({});
+    expect(paidAtChange('unpaid', 'paid', byExtraction)).toEqual({});
+  });
+
+  it('clears the date when the status stops being paid, by hand or by extraction', () => {
+    for (const options of [byHand, byExtraction]) {
+      expect(paidAtChange('paid', 'unpaid', options)).toEqual({ paidAt: null });
+      expect(paidAtChange('paid', null, options)).toEqual({ paidAt: null });
+    }
   });
 
   it('leaves the date alone when the status is unchanged, absent or never paid', () => {
-    expect(paidAtChange('paid', 'paid', now)).toEqual({});
-    expect(paidAtChange('paid', undefined, now)).toEqual({});
-    expect(paidAtChange('unpaid', 'overdue', now)).toEqual({});
-    expect(paidAtChange(null, undefined, now)).toEqual({});
+    for (const options of [byHand, byExtraction]) {
+      expect(paidAtChange('paid', 'paid', options)).toEqual({});
+      expect(paidAtChange('paid', undefined, options)).toEqual({});
+      expect(paidAtChange('unpaid', 'overdue', options)).toEqual({});
+      expect(paidAtChange(null, undefined, options)).toEqual({});
+    }
   });
 });
 
@@ -151,12 +162,23 @@ describeDatabase('paidAt follows paymentStatus (PostgreSQL)', () => {
   });
 
   describe('extraction result', () => {
-    it('sets paidAt when extraction reads the invoice as paid', async () => {
+    it('does not set paidAt when extraction reads the invoice as paid', async () => {
       await addInvoice('a', { status: 'processing', paymentStatus: null });
       await completeExtraction('a', { paymentStatus: 'paid' });
       const stored = await invoice('a');
       expect(stored.paymentStatus).toBe('paid');
-      expect(stored.paidAt).not.toBeNull();
+      expect(stored.paidAt).toBeNull();
+
+      await addInvoice('b', { status: 'processing', paymentStatus: 'unpaid' });
+      await completeExtraction('b', { paymentStatus: 'paid' });
+      expect((await invoice('b')).paidAt).toBeNull();
+    });
+
+    it('sets paidAt when a person later marks an extracted invoice paid', async () => {
+      await addInvoice('a', { status: 'processing', paymentStatus: null });
+      await completeExtraction('a', { paymentStatus: 'unpaid' });
+      await invoices.update('a', { paymentStatus: 'paid' }, 'owner');
+      expect((await invoice('a')).paidAt).not.toBeNull();
     });
 
     it('clears paidAt when a re-extract reads the invoice as no longer paid', async () => {
