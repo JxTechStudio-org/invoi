@@ -192,15 +192,17 @@ One workflow per type. The backend's `ANALYTICS_TYPES` (`backend/src/analytics/d
 
 | n8n workflow name | `type` | Webhook Path | Status |
 |---|---|---|---|
-| ملخص الحسابات الدائنة | `ap_summary` | `invoi/ap_summary` | TBD |
-| تحليل أعمار الديون و DPO | `dpo_aging` | `invoi/dpo_aging` | TBD |
-| مراجعة الفواتير | `invoices_review` | `invoi/invoices_review` | TBD |
-| المساعد الذكي | `custom_question` | `invoi/custom_question` | TBD |
-| توقعات المدفوعات (4 أسابيع) | `payables_forecast` | `invoi/payables_forecast` | TBD |
-| فواتير متأخرة عالية القيمة | `overdue_high_value` | `invoi/overdue_high_value` | TBD |
-| حالات دفع تحتاج تحديث | `stale_payments` | `invoi/stale_payments` | TBD |
+| invoi_executive_narrative | `ap_summary` | `invoi/ap_summary` | TBD |
+| Automated DPO & Payables Aging Tracker | `dpo_aging` | `invoi/dpo_aging` | TBD |
+| Invoice Anomaly & Duplicate Detection | `invoices_review` | `invoi/invoices_review` | TBD |
+| Financial Management Analysis Agent | `custom_question` | `invoi/custom_question` | TBD |
+| 4-Week Payables Forecast Agent | `payables_forecast` | `invoi/payables_forecast` | TBD |
+| Daily Overdue High-Value Invoice Alert | `overdue_high_value` | `invoi/overdue_high_value` | TBD |
+| Detect Stale Payment Status | `stale_payments` | `invoi/stale_payments` | TBD |
 
-The workflow name is also the Arabic label the page shows (`ANALYSIS_LABELS`). Status changes from TBD to passing once the workflow passes `test-webhook.sh` (§6).
+Slack AI Financial Assistant: not an analytics type yet; to be designed later.
+
+Status changes from TBD to passing once the workflow passes `test-webhook.sh` (§6).
 
 `top_suppliers` was removed (2026-12-04). Jobs of a removed type may still be in the database: `GET /analytics/latest` lists only the current types, and the page ignores a stored selection or job of a type it doesn't know (it forgets the stored job id).
 
