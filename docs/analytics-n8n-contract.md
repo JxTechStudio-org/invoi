@@ -169,6 +169,14 @@ The job also fails if the response status isn't 2xx («فشل تنفيذ الت�
 
 Run all four with [`analytics-n8n/test-webhook.sh <type>`](analytics-n8n/test-webhook.sh). It reads `N8N_WEBHOOK_BASE_URL` and `N8N_SHARED_SECRET` from the environment and never prints either.
 
+**Running on Windows (Git Bash).** The curl that ships with Git for Windows (8.8.0, Schannel) fails every https request to the n8n host with `curl: (43) A libcurl function was given a bad argument`. Point the script at the Windows curl instead (`CURL`, default `curl`); the secret still goes over stdin:
+
+```bash
+CURL=/c/Windows/System32/curl.exe bash docs/analytics-n8n/test-webhook.sh dpo_aging
+```
+
+If jq was installed with `winget`, Git Bash may not find it until you open a new terminal (or restart Windows).
+
 ## 7. Backend API errors (frontend ↔ backend)
 
 `POST /api/analytics` with `{ type, question? }` returns `201 { jobId }`; the frontend then polls `GET /api/analytics/jobs/:id`. The refusals below happen **before** any job is created or n8n is called.
