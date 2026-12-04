@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { InvoiceStatus, JobState, Prisma } from '@prisma/client';
+import { InvoiceStatus, JobState, PaymentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   EXTRACTION_FAILED_REASON, evaluateInvoiceReview, parseReviewReasons,
 } from '../invoices/invoice-review';
 import { EXTRACTED_FIELDS, ExtractedFields, ExtractionResult } from './invoice-extractor';
+import { paidAtChange } from '../invoices/payment-date';
 
 /** Waits before each retry: 3 retries after the first attempt (C11). */
 export const RETRY_DELAYS_MS = [1, 5, 15].map(minutes => minutes * 60_000);
@@ -118,6 +119,9 @@ export class ExtractionJobsService {
         where: { id: invoice.id },
         data: {
           ...(fields as Prisma.InvoiceUpdateInput),
+          ...paidAtChange(
+            invoice.paymentStatus, fields.paymentStatus as PaymentStatus | null | undefined, { setOnPaid: false },
+          ),
           extractionConfidence: confidence,
           extractionModel: result.model,
           extractionDurationMs: durationMs,
