@@ -6,11 +6,16 @@
 #   export N8N_SHARED_SECRET=...        # e.g. read -rs N8N_SHARED_SECRET; export N8N_SHARED_SECRET
 #   docs/analytics-n8n/test-webhook.sh <type>
 #
+# CURL picks the curl binary (default: curl). On Windows Git Bash use the Windows curl:
+#   CURL=/c/Windows/System32/curl.exe bash docs/analytics-n8n/test-webhook.sh <type>
+#
 # The secret is sent to curl on stdin, so it never appears in the process list,
 # and this script never prints it or the webhook URL.
 set -uo pipefail
 
-for tool in curl jq; do
+CURL="${CURL:-curl}"
+
+for tool in "$CURL" jq; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "error: '$tool' is required but not installed" >&2
     exit 2
@@ -41,6 +46,12 @@ url="${N8N_WEBHOOK_BASE_URL%/}/$type"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
+# File paths handed to curl. A Windows curl.exe can't open /tmp/... paths, so on Git Bash
+# (where cygpath exists) they become C:/... paths, which every curl build accepts.
+native_path() {
+  if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi
+}
+
 # Writes the sample body with the requested type (and a question for custom_question).
 prepare_body() {
   jq --arg t "$type" '
@@ -51,12 +62,12 @@ prepare_body() {
 
 # post <body file> <secret> <response file> -> prints the HTTP status code.
 post() {
-  printf 'X-Invoi-Secret: %s\n' "$2" | curl -sS -o "$3" -w '%{http_code}' \
+  printf 'X-Invoi-Secret: %s\n' "$2" | "$CURL" -sS -o "$(native_path "$3")" -w '%{http_code}' \
     --max-time 200 \
     -X POST \
     -H 'Content-Type: application/json' \
     -H @- \
-    --data-binary @"$1" \
+    --data-binary "@$(native_path "$1")" \
     "$url" 2>"$tmp/curl.err" || true  # on connection errors curl itself prints 000
 }
 
