@@ -7,13 +7,15 @@ const { Title, Paragraph, Text } = Typography
 
 interface AnalysisReportProps {
     report: string
+    /** The workflow wrote the report with an AI model (not true for the rule-based types) */
+    aiGenerated?: boolean
 }
 
-export default function AnalysisReport({ report }: AnalysisReportProps) {
+export default function AnalysisReport({ report, aiGenerated = false }: AnalysisReportProps) {
     const { token } = theme.useToken()
 
     return (
-        <AnalysisCard title="التقرير" extra="ملخص بالذكاء الاصطناعي">
+        <AnalysisCard title="التقرير" extra={aiGenerated ? 'ملخص بالذكاء الاصطناعي' : undefined}>
             <div style={{ color: token.colorText, lineHeight: 1.8 }}>
                 <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
