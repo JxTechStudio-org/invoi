@@ -23,6 +23,14 @@ export const ANALYSIS_LABELS: Record<AnalysisType, string> = {
     stale_payments: 'حالات دفع تحتاج تحديث'
 }
 
+/** Types whose n8n workflow writes the report with an AI model (contract §8); the others are rule-based */
+export const AI_ANALYSIS_TYPES: ReadonlySet<AnalysisType> = new Set<AnalysisType>([
+    'ap_summary',
+    'invoices_review',
+    'custom_question',
+    'payables_forecast'
+])
+
 /** Jobs and stored selections of removed types (e.g. top_suppliers) may still exist. */
 export function isAnalysisType(value: unknown): value is AnalysisType {
     return typeof value === 'string' && (ANALYSIS_TYPES as readonly string[]).includes(value)

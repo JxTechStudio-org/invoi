@@ -200,17 +200,19 @@ One workflow per type. The backend's `ANALYTICS_TYPES` (`backend/src/analytics/d
 
 | n8n workflow name | `type` | Webhook Path | Status |
 |---|---|---|---|
-| invoi_executive_narrative | `ap_summary` | `invoi/ap_summary` | TBD |
-| Automated DPO & Payables Aging Tracker | `dpo_aging` | `invoi/dpo_aging` | TBD |
-| Invoice Anomaly & Duplicate Detection | `invoices_review` | `invoi/invoices_review` | TBD |
-| Financial Management Analysis Agent | `custom_question` | `invoi/custom_question` | TBD |
-| 4-Week Payables Forecast Agent | `payables_forecast` | `invoi/payables_forecast` | TBD |
-| Daily Overdue High-Value Invoice Alert | `overdue_high_value` | `invoi/overdue_high_value` | TBD |
-| Detect Stale Payment Status | `stale_payments` | `invoi/stale_payments` | TBD |
+| invoi_executive_narrative | `ap_summary` | `invoi/ap_summary` | passing (2026-12-04) |
+| Automated DPO & Payables Aging Tracker | `dpo_aging` | `invoi/dpo_aging` | passing (2026-12-04) |
+| Invoice Anomaly & Duplicate Detection | `invoices_review` | `invoi/invoices_review` | passing (2026-12-04) |
+| Financial Management Analysis Agent | `custom_question` | `invoi/custom_question` | passing (2026-12-04) |
+| 4-Week Payables Forecast Agent | `payables_forecast` | `invoi/payables_forecast` | passing (2026-12-04) |
+| Daily Overdue High-Value Invoice Alert | `overdue_high_value` | `invoi/overdue_high_value` | passing (2026-12-04) |
+| Detect Stale Payment Status | `stale_payments` | `invoi/stale_payments` | passing (2026-12-04) |
 
 Slack AI Financial Assistant: not an analytics type yet; to be designed later.
 
-Status changes from TBD to passing once the workflow passes `test-webhook.sh` (§6).
+Status changes from TBD to passing once the workflow passes `test-webhook.sh` (§6). All 7 passed all four checks on 2026-12-04 and are active on their Production URLs.
+
+**AI provider.** `custom_question`, `ap_summary`, `invoices_review` and `payables_forecast` use Gemini (`gemini-3.1-flash-lite`) through the n8n credential `invoi gemini`. `dpo_aging`, `overdue_high_value` and `stale_payments` use no AI (the page shows «ملخص بالذكاء الاصطناعي» on the report only for the first four). No workflow sends `costUsd` yet, so analytics runs add nothing to the shared monthly AI spend (§7).
 
 `top_suppliers` was removed (2026-12-04). Jobs of a removed type may still be in the database: `GET /analytics/latest` lists only the current types, and the page ignores a stored selection or job of a type it doesn't know (it forgets the stored job id).
 

@@ -1,14 +1,14 @@
 import { Col, Row } from 'antd'
 import StatCard from '../../shared/components/StatCard'
 import type { AnalysisKpi } from '../api/analyticsApi'
-import { formatNumber, unitLabel } from '../utils/format'
+import { formatKpiValue, unitLabel } from '../utils/format'
 
 interface AnalysisKpisProps {
     kpis: AnalysisKpi[]
 }
 
 function getKpiTitle(kpi: AnalysisKpi): string {
-    // If label already contains unit parentheses (e.g. "DPO (يوم)"), avoid duplicating it
+    // If label already contains unit parentheses (e.g. "DPO (يوم)", "المستحق (SAR)"), avoid duplicating it
     if (kpi.label.includes('(') || kpi.label.includes(')')) {
         return kpi.label
     }
@@ -23,7 +23,7 @@ export default function AnalysisKpis({ kpis }: AnalysisKpisProps) {
                 <Col key={`${kpi.label}-${index}`} xs={24} sm={12} lg={8}>
                     <StatCard
                         title={getKpiTitle(kpi)}
-                        value={formatNumber(kpi.value)}
+                        value={formatKpiValue(kpi.value)}
                     />
                 </Col>
             ))}

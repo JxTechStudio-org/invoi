@@ -7,6 +7,21 @@ import AnalysisKpis from '../components/AnalysisKpis'
 import AnalysisChart from '../components/AnalysisChart'
 import AnalysisReport from '../components/AnalysisReport'
 import { useAnalytics } from '../hooks/useAnalytics'
+import { AI_ANALYSIS_TYPES, isAnalysisType } from '../api/analyticsApi'
+import type { AnalysisChartItem } from '../api/analyticsApi'
+
+// The backend doesn't check chart items: keep only those with a text label and a finite number
+function validChartItems(items: unknown): AnalysisChartItem[] {
+    if (!Array.isArray(items)) return []
+    return items.filter(
+        (item): item is AnalysisChartItem =>
+            !!item &&
+            typeof item === 'object' &&
+            typeof (item as AnalysisChartItem).label === 'string' &&
+            typeof (item as AnalysisChartItem).value === 'number' &&
+            Number.isFinite((item as AnalysisChartItem).value)
+    )
+}
 
 const { Title, Text } = Typography
 
@@ -14,7 +29,10 @@ export default function AnalyticsPage() {
     const { run, retry, canRetry, result, isPending, activeType, errorMessage, connectionProblem } = useAnalytics()
 
     const hasKpis = !!result?.kpis?.length
-    const hasChart = !!result?.chart?.items?.length
+    // An empty or invalid items list shows no chart box at all
+    const chartItems = validChartItems(result?.chart?.items)
+    const hasChart = chartItems.length > 0
+    const aiGenerated = !!result && isAnalysisType(result.type) && AI_ANALYSIS_TYPES.has(result.type)
     const hasReport = !!result?.report?.trim()
 
     const generatedAt = result?.generatedAt ? new Date(result.generatedAt) : null
@@ -80,8 +98,8 @@ export default function AnalyticsPage() {
                         )}
                     </Flex>
                     {hasKpis && <AnalysisKpis kpis={result.kpis!} />}
-                    {hasChart && <AnalysisChart chart={result.chart!} />}
-                    {hasReport && <AnalysisReport report={result.report!} />}
+                    {hasChart && <AnalysisChart chart={{ kind: 'bar', items: chartItems }} />}
+                    {hasReport && <AnalysisReport report={result.report!} aiGenerated={aiGenerated} />}
                 </Flex>
             )
         }
