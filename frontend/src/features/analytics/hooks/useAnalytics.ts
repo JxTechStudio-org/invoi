@@ -4,7 +4,8 @@ import { isAxiosError } from 'axios'
 import {
     createAnalysisJob,
     getAnalysisJob,
-    getLatestAnalysis
+    getLatestAnalysis,
+    isAnalysisType
 } from '../api/analyticsApi'
 import type {
     AnalysisJob,
@@ -99,8 +100,12 @@ export function useAnalytics() {
     // Job id whose polling stopped after MAX_PENDING_MS
     const [timedOutJobId, setTimedOutJobId] = useState<string | null>(null)
 
+    // A stored type that was removed since (e.g. top_suppliers) counts as no selection
     const [selectedType, setSelectedType] = useState<AnalysisType | null>(() => {
-        return (localStorage.getItem(SELECTED_TYPE_KEY) as AnalysisType) || null
+        const stored = localStorage.getItem(SELECTED_TYPE_KEY)
+        if (isAnalysisType(stored)) return stored
+        if (stored) localStorage.removeItem(SELECTED_TYPE_KEY)
+        return null
     })
 
     // Fast path for retry; after a refresh the request is rebuilt from the failed job
@@ -145,7 +150,9 @@ export function useAnalytics() {
             return !data || data.status === 'pending' ? POLL_INTERVAL_MS : false
         },
     })
-    const job = jobQuery.data?.id === activeJobId ? jobQuery.data : undefined
+    // A job of a type that no longer exists (e.g. top_suppliers) is ignored and forgotten below
+    const staleTypeJob = jobQuery.data?.id === activeJobId && !isAnalysisType(jobQuery.data?.type)
+    const job = jobQuery.data?.id === activeJobId && !staleTypeJob ? jobQuery.data : undefined
 
     const createMutation = useMutation({
         mutationFn: createAnalysisJob,
@@ -172,13 +179,14 @@ export function useAnalytics() {
         }
     }, [job, queryClient, selectedType])
 
-    // A job that no longer exists (deleted, or stored by another account in this browser)
+    // A job that no longer exists (deleted, or stored by another account in this browser),
+    // or whose type was removed
     useEffect(() => {
-        if (activeJobId && isNotFound(jobQuery.error)) {
+        if (activeJobId && (isNotFound(jobQuery.error) || staleTypeJob)) {
             setActiveJobId(null)
             localStorage.removeItem(ACTIVE_JOB_KEY)
         }
-    }, [activeJobId, jobQuery.error])
+    }, [activeJobId, jobQuery.error, staleTypeJob])
 
     // Safety net: stop polling a job still pending MAX_PENDING_MS after it was created
     const jobPending = Boolean(activeJobId) && (!job || job.status === 'pending')

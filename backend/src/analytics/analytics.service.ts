@@ -215,7 +215,8 @@ export class AnalyticsService implements OnModuleInit, OnModuleDestroy {
         return job;
     }
 
-    /** Newest completed result per type: one indexed single-row query per type. */
+    /** Newest completed result per current type: one indexed single-row query per type. Jobs of
+     *  removed types (e.g. top_suppliers) are never returned. */
     async getLatest(userId: string): Promise<Record<string, unknown>> {
         const latest = await Promise.all(
             ANALYTICS_TYPES.map((type) =>

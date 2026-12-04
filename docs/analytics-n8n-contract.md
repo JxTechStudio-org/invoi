@@ -192,11 +192,19 @@ One workflow per type. The backend's `ANALYTICS_TYPES` (`backend/src/analytics/d
 
 | n8n workflow name | `type` | Webhook Path | Status |
 |---|---|---|---|
-| TBD | `ap_summary` | `invoi/ap_summary` | TBD |
-| TBD | `dpo_aging` | `invoi/dpo_aging` | TBD |
-| TBD | `top_suppliers` | `invoi/top_suppliers` | TBD |
-| TBD | `invoices_review` | `invoi/invoices_review` | TBD |
-| TBD | `custom_question` | `invoi/custom_question` | TBD |
+| invoi_executive_narrative | `ap_summary` | `invoi/ap_summary` | TBD |
+| Automated DPO & Payables Aging Tracker | `dpo_aging` | `invoi/dpo_aging` | TBD |
+| Invoice Anomaly & Duplicate Detection | `invoices_review` | `invoi/invoices_review` | TBD |
+| Financial Management Analysis Agent | `custom_question` | `invoi/custom_question` | TBD |
+| 4-Week Payables Forecast Agent | `payables_forecast` | `invoi/payables_forecast` | TBD |
+| Daily Overdue High-Value Invoice Alert | `overdue_high_value` | `invoi/overdue_high_value` | TBD |
+| Detect Stale Payment Status | `stale_payments` | `invoi/stale_payments` | TBD |
+
+Slack AI Financial Assistant: not an analytics type yet; to be designed later.
+
+Status changes from TBD to passing once the workflow passes `test-webhook.sh` (§6).
+
+`top_suppliers` was removed (2026-12-04). Jobs of a removed type may still be in the database: `GET /analytics/latest` lists only the current types, and the page ignores a stored selection or job of a type it doesn't know (it forgets the stored job id).
 
 ## 9. Secret handling
 

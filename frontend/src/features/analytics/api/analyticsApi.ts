@@ -4,9 +4,11 @@ import { apiClient } from '../../../services/api/client'
 export const ANALYSIS_TYPES = [
     'ap_summary',
     'dpo_aging',
-    'top_suppliers',
     'invoices_review',
-    'custom_question'
+    'custom_question',
+    'payables_forecast',
+    'overdue_high_value',
+    'stale_payments'
 ] as const
 
 export type AnalysisType = (typeof ANALYSIS_TYPES)[number]
@@ -14,9 +16,16 @@ export type AnalysisType = (typeof ANALYSIS_TYPES)[number]
 export const ANALYSIS_LABELS: Record<AnalysisType, string> = {
     ap_summary: 'ملخص الحسابات الدائنة',
     dpo_aging: 'تحليل أعمار الديون و DPO',
-    top_suppliers: 'أبرز الموردين',
     invoices_review: 'مراجعة الفواتير',
-    custom_question: 'المساعد الذكي'
+    custom_question: 'المساعد الذكي',
+    payables_forecast: 'توقعات المدفوعات (4 أسابيع)',
+    overdue_high_value: 'فواتير متأخرة عالية القيمة',
+    stale_payments: 'حالات دفع تحتاج تحديث'
+}
+
+/** Jobs and stored selections of removed types (e.g. top_suppliers) may still exist. */
+export function isAnalysisType(value: unknown): value is AnalysisType {
+    return typeof value === 'string' && (ANALYSIS_TYPES as readonly string[]).includes(value)
 }
 
 // Section 1 buttons
@@ -75,7 +84,12 @@ export async function getAnalysisJob(jobId: string): Promise<AnalysisJob> {
     return data
 }
 
-export async function getLatestAnalysis(): Promise<Record<string, AnalysisResult>> {
+export async function getLatestAnalysis(): Promise<Partial<Record<AnalysisType, AnalysisResult>>> {
     const { data } = await apiClient.get<Record<string, AnalysisResult>>('/analytics/latest')
-    return data
+    // The backend already lists only current types; drop anything else so the page never shows it
+    const latest: Partial<Record<AnalysisType, AnalysisResult>> = {}
+    for (const [type, result] of Object.entries(data ?? {})) {
+        if (isAnalysisType(type) && result) latest[type] = result
+    }
+    return latest
 }

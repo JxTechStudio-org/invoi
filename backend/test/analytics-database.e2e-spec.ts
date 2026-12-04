@@ -383,8 +383,10 @@ describeDatabase('Analytics jobs (PostgreSQL)', () => {
       await addJob({ type: 'ap_summary', status: 'pending', createdAt: at(1) });
       await addJob({ type: 'dpo_aging', status: 'completed', result: result('dpo_aging', { title: 'dpo' }), createdAt: at(40) });
       await prisma.analysisJob.create({
-        data: { userId: 'other', type: 'top_suppliers', status: 'completed', result: result('top_suppliers') },
+        data: { userId: 'other', type: 'invoices_review', status: 'completed', result: result('invoices_review') },
       });
+      // A removed type (no longer in ANALYTICS_TYPES) is ignored, even when it is the newest
+      await addJob({ type: 'top_suppliers', status: 'completed', result: result('top_suppliers'), createdAt: at(0) });
 
       const latest = await service.getLatest('owner') as Record<string, { title: string }>;
       expect(Object.keys(latest).sort()).toEqual(['ap_summary', 'dpo_aging']);
