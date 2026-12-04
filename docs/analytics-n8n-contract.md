@@ -192,11 +192,17 @@ One workflow per type. The backend's `ANALYTICS_TYPES` (`backend/src/analytics/d
 
 | n8n workflow name | `type` | Webhook Path | Status |
 |---|---|---|---|
-| TBD | `ap_summary` | `invoi/ap_summary` | TBD |
-| TBD | `dpo_aging` | `invoi/dpo_aging` | TBD |
-| TBD | `top_suppliers` | `invoi/top_suppliers` | TBD |
-| TBD | `invoices_review` | `invoi/invoices_review` | TBD |
-| TBD | `custom_question` | `invoi/custom_question` | TBD |
+| ملخص الحسابات الدائنة | `ap_summary` | `invoi/ap_summary` | TBD |
+| تحليل أعمار الديون و DPO | `dpo_aging` | `invoi/dpo_aging` | TBD |
+| مراجعة الفواتير | `invoices_review` | `invoi/invoices_review` | TBD |
+| المساعد الذكي | `custom_question` | `invoi/custom_question` | TBD |
+| توقعات المدفوعات (4 أسابيع) | `payables_forecast` | `invoi/payables_forecast` | TBD |
+| فواتير متأخرة عالية القيمة | `overdue_high_value` | `invoi/overdue_high_value` | TBD |
+| حالات دفع تحتاج تحديث | `stale_payments` | `invoi/stale_payments` | TBD |
+
+The workflow name is also the Arabic label the page shows (`ANALYSIS_LABELS`). Status changes from TBD to passing once the workflow passes `test-webhook.sh` (§6).
+
+`top_suppliers` was removed (2026-12-04). Jobs of a removed type may still be in the database: `GET /analytics/latest` lists only the current types, and the page ignores a stored selection or job of a type it doesn't know (it forgets the stored job id).
 
 ## 9. Secret handling
 
